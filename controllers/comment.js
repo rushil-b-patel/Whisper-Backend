@@ -33,10 +33,6 @@ export const deleteComment = async (req, res) => {
         const comment = await Comment.findById(req.params.commentId);
         if (!comment) return sendError(res, 404, 'Comment not found');
 
-        if (comment.user.toString() !== req.userId) {
-            return sendError(res, 401, 'Unauthorized');
-        }
-
         await comment.deleteOne();
         return sendSuccess(res, 200, 'Comment deleted successfully');
     } catch (error) {

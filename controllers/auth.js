@@ -131,7 +131,7 @@ export const logout = async (req, res) => {
 export const forgotPassword = async (req, res) => {
     const { email } = req.body;
     try {
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ emailHash: computeEmailHash(email) });
         if (!user) return sendError(res, 400, 'User not found');
 
         const resetToken = crypto.randomBytes(20).toString('hex');
@@ -174,8 +174,6 @@ export const resetPassword = async (req, res) => {
 export const checkAuth = async (req, res) => {
     try {
         const user = await User.findById(req.userId);
-        if (!user) return sendError(res, 400, 'User not found');
-
         const { _id, userName, email, bio, department, savedPosts, isVerified } = user;
 
         return sendSuccess(res, 200, 'Authenticated', {
@@ -198,7 +196,6 @@ export const checkAuth = async (req, res) => {
 export const updateUser = async (req, res) => {
     try {
         const user = await User.findById(req.userId);
-        if (!user) return sendError(res, 400, 'User not found');
 
         const { userName, department, bio } = req.body;
         user.userName = userName;
@@ -218,9 +215,7 @@ export const googleLogin = async (req, res) => {
     const { googleToken } = req.body;
     try {
         const userData = await verifyGoogleToken(googleToken);
-        let user =
-            (await User.findOne({ email: userData.email })) ||
-            (await User.findOne({ emailHash: computeEmailHash(userData.email) }));
+        let user = await User.findOne({ emailHash: computeEmailHash(userData.email) });
 
         if (!user) return sendError(res, 400, 'User not found. Please sign up');
 

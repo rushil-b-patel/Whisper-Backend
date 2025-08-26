@@ -4,38 +4,49 @@ import { Post } from '../models/post.js';
 import { sendSuccess, sendError } from '../utils/sendResponse.js';
 
 export const getDepartments = async (req, res) => {
-    try {
-        const departments = await Department.find().sort({ name: 1 });
+  try {
+    const data = await Department.aggregate([
+      { $sort: { name: 1 } },
+      {
+        $lookup: {
+          from: 'users',
+          let: { deptName: '$name' },
+          pipeline: [
+            { $match: { $expr: { $eq: ['$department', '$$deptName'] } } },
+            { $project: { _id: 1 } }
+          ],
+          as: 'usersInDept'
+        }
+      },
+      {
+        $addFields: {
+          memberCount: { $size: '$usersInDept' }
+        }
+      },
+      {
+        $lookup: {
+          from: 'posts',
+          let: { userIds: '$usersInDept._id' },
+          pipeline: [
+            { $match: { $expr: { $in: ['$user', '$$userIds'] } } },
+            { $count: 'postCount' }
+          ],
+          as: 'postStats'
+        }
+      },
+      {
+        $addFields: {
+          postCount: { $ifNull: [{ $arrayElemAt: ['$postStats.postCount', 0] }, 0] }
+        }
+      },
+      { $project: { _id: 0, name: 1, memberCount: 1, postCount: 1 } }
+    ]);
 
-        const userCounts = await User.aggregate([
-            {
-                $match: {
-                    department: { $exists: true, $ne: null, $ne: '' },
-                },
-            },
-            {
-                $group: {
-                    _id: '$department',
-                    memberCount: { $sum: 1 },
-                },
-            },
-        ]);
-
-        const countMap = {};
-        userCounts.forEach(entry => {
-            countMap[entry._id] = entry.memberCount;
-        });
-
-        const data = departments.map(dept => ({
-            name: dept.name,
-            memberCount: countMap[dept.name] || 0,
-        }));
-
-        return sendSuccess(res, 200, 'Departments fetched successfully', { departments: data });
-    } catch (err) {
-        console.error('Error fetching departments:', err);
-        return sendError(res, 500, 'Failed to fetch departments', { error: err.message });
-    }
+    return sendSuccess(res, 200, 'Departments fetched successfully', { departments: data });
+  } catch (err) {
+    console.error('Error fetching departments:', err);
+    return sendError(res, 500, 'Failed to fetch departments', { error: err.message });
+  }
 };
 
 export const addDepartment = async (req, res) => {
