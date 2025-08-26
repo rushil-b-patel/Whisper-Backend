@@ -267,3 +267,32 @@ export const getPostsByTag = async (req, res) => {
         });
     }
 };
+
+export const searchPosts = async (req, res) => {
+    try {
+        const { query } = req.query;
+        if (!query || query.trim() === '') {
+            return sendError(res, 400, 'Query is required');
+        }
+
+        const regex = new RegExp(query, 'i');
+
+        const matchingTags = await Tag.find({ name: regex }).select('_id');
+
+        const posts = await Post.find({
+            $or: [
+                { title: regex },
+                { description: regex },
+                { tags: { $in: matchingTags.map(t => t._id) } },
+            ],
+        })
+            .populate('user', 'userName department')
+            .populate('tags', 'name')
+            .limit(7)
+            .sort({ createdAt: -1 });
+
+        return sendSuccess(res, 200, 'Posts fetched', { posts });
+    } catch (error) {
+        return sendError(res, 500, 'Failed to search posts', { error: error.message });
+    }
+};

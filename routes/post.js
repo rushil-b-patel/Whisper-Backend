@@ -9,11 +9,14 @@ import {
     deletePost,
     toggleSavePost,
     getSavedPosts,
+    searchPosts,
 } from '../controllers/post.js';
 import { verifyToken } from '../middlewares/authVerifyToken.js';
 import upload from '../utils/multer.js';
 
 const router = express.Router();
+
+router.get('/search', searchPosts);
 
 router.get('/', getAllPosts);
 router.get('/user-posts', verifyToken, getUserPosts);
