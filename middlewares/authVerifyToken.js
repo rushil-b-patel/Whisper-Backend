@@ -8,7 +8,7 @@ export const verifyToken = async (req, res, next) => {
         const token = req.headers.authorization?.split(' ')[1] || req.cookies.token;
 
         if (!token) {
-            return sendError(res, 401, 'Unauthorized - No token provided');
+            return sendError(res, 401, 'Please Login');
         }
 
         const decoded = jwt.verify(token, JWT_SECRET);
@@ -26,7 +26,7 @@ export const verifyToken = async (req, res, next) => {
         next();
     } catch (error) {
         console.error('JWT Verification Error:', error.message);
-        return sendError(res, 401, 'Unauthorized - Invalid or expired token', {
+        return sendError(res, 401, 'Please Login', {
             error: error.message,
         });
     }
