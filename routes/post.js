@@ -10,6 +10,7 @@ import {
     toggleSavePost,
     getSavedPosts,
     searchPosts,
+    updatePost,
 } from '../controllers/post.js';
 import { verifyToken } from '../middlewares/authVerifyToken.js';
 import upload from '../utils/multer.js';
@@ -28,5 +29,7 @@ router.post('/create-post', upload.single('image'), verifyToken, createPost);
 router.put('/upvote/:id', verifyToken, upVotePost);
 router.put('/downvote/:id', verifyToken, downVotePost);
 router.delete('/delete-post/:id', verifyToken, deletePost);
+
+router.put('/update-post/:id', upload.single('image'), verifyToken, updatePost);
 
 export default router;

@@ -296,3 +296,50 @@ export const searchPosts = async (req, res) => {
         return sendError(res, 500, 'Failed to search posts', { error: error.message });
     }
 };
+
+export const updatePost = async (req, res) => {
+    try {
+        const { title, description, allowComments } = req.body;
+        const post = await Post.findById(req.params.id);
+        if (!post) return sendError(res, 404, 'Post not found');
+        if (post.user.toString() !== req.userId) {
+            return sendError(res, 403, 'Unauthorized to update this post');
+        }
+
+        if (title) post.title = title.trim();
+        if (description) {
+            try {
+                post.description = JSON.parse(description);
+            } catch {
+                return sendError(res, 400, 'Invalid description format');
+            }
+        }
+        if (req.file) {
+            post.image = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+        }
+        if (allowComments !== undefined) {
+            post.allowComments = allowComments === 'true' || allowComments === true;
+        }
+
+        if (req.body.tags) {
+            let tags;
+            try {
+                tags = JSON.parse(req.body.tags);
+            } catch {
+                return sendError(res, 400, 'Invalid tags format');
+            }
+            const tagIds = [];
+            for (const tagName of tags) {
+                let tag = await Tag.findOne({ name: new RegExp(`^${tagName}$`, 'i') });
+                if (!tag) tag = await Tag.create({ name: tagName.trim() });
+                tagIds.push(tag._id);
+            }
+            post.tags = tagIds;
+        }
+
+        await post.save();
+        return sendSuccess(res, 200, 'Post updated successfully', { post });
+    } catch (err) {
+        return sendError(res, 500, 'Failed to update post', { error: err.message });
+    }
+};

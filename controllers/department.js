@@ -4,49 +4,49 @@ import { Post } from '../models/post.js';
 import { sendSuccess, sendError } from '../utils/sendResponse.js';
 
 export const getDepartments = async (req, res) => {
-  try {
-    const data = await Department.aggregate([
-      { $sort: { name: 1 } },
-      {
-        $lookup: {
-          from: 'users',
-          let: { deptName: '$name' },
-          pipeline: [
-            { $match: { $expr: { $eq: ['$department', '$$deptName'] } } },
-            { $project: { _id: 1 } }
-          ],
-          as: 'usersInDept'
-        }
-      },
-      {
-        $addFields: {
-          memberCount: { $size: '$usersInDept' }
-        }
-      },
-      {
-        $lookup: {
-          from: 'posts',
-          let: { userIds: '$usersInDept._id' },
-          pipeline: [
-            { $match: { $expr: { $in: ['$user', '$$userIds'] } } },
-            { $count: 'postCount' }
-          ],
-          as: 'postStats'
-        }
-      },
-      {
-        $addFields: {
-          postCount: { $ifNull: [{ $arrayElemAt: ['$postStats.postCount', 0] }, 0] }
-        }
-      },
-      { $project: { _id: 0, name: 1, memberCount: 1, postCount: 1 } }
-    ]);
+    try {
+        const data = await Department.aggregate([
+            { $sort: { name: 1 } },
+            {
+                $lookup: {
+                    from: 'users',
+                    let: { deptName: '$name' },
+                    pipeline: [
+                        { $match: { $expr: { $eq: ['$department', '$$deptName'] } } },
+                        { $project: { _id: 1 } },
+                    ],
+                    as: 'usersInDept',
+                },
+            },
+            {
+                $addFields: {
+                    memberCount: { $size: '$usersInDept' },
+                },
+            },
+            {
+                $lookup: {
+                    from: 'posts',
+                    let: { userIds: '$usersInDept._id' },
+                    pipeline: [
+                        { $match: { $expr: { $in: ['$user', '$$userIds'] } } },
+                        { $count: 'postCount' },
+                    ],
+                    as: 'postStats',
+                },
+            },
+            {
+                $addFields: {
+                    postCount: { $ifNull: [{ $arrayElemAt: ['$postStats.postCount', 0] }, 0] },
+                },
+            },
+            { $project: { _id: 0, name: 1, memberCount: 1, postCount: 1 } },
+        ]);
 
-    return sendSuccess(res, 200, 'Departments fetched successfully', { departments: data });
-  } catch (err) {
-    console.error('Error fetching departments:', err);
-    return sendError(res, 500, 'Failed to fetch departments', { error: err.message });
-  }
+        return sendSuccess(res, 200, 'Departments fetched successfully', { departments: data });
+    } catch (err) {
+        console.error('Error fetching departments:', err);
+        return sendError(res, 500, 'Failed to fetch departments', { error: err.message });
+    }
 };
 
 export const addDepartment = async (req, res) => {

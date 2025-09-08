@@ -13,6 +13,7 @@ It provides authentication, post management, comments, voting, departments, tags
 ---
 
 ## 📑 Table of Contents
+
 - [About The Project](#-about-the-project)
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
@@ -29,11 +30,13 @@ It provides authentication, post management, comments, voting, departments, tags
 ---
 
 ## 📖 About The Project
+
 This backend powers **Whisper**, providing RESTful APIs with **secure authentication, voting, and content management**.
 
 ---
 
 ## ✨ Features
+
 - 🔑 JWT Authentication
 - 🔐 Google OAuth support
 - 📝 CRUD operations for posts, comments, tags
@@ -46,6 +49,7 @@ This backend powers **Whisper**, providing RESTful APIs with **secure authentica
 ---
 
 ## 🏗 Tech Stack
+
 - **Server**: Node.js, Express.js
 - **Database**: MongoDB + Mongoose
 - **Auth**: JWT, bcrypt, Google OAuth
@@ -55,6 +59,7 @@ This backend powers **Whisper**, providing RESTful APIs with **secure authentica
 ---
 
 ## ⚙️ Installation
+
 ```bash
 # Clone repository
 git clone https://github.com/rushil-b-patel/Whisper-Server.git
@@ -69,3 +74,4 @@ cp .env.sample .env
 
 # Fire up the Server
 npm run dev
+```

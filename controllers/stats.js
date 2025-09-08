@@ -4,82 +4,82 @@ import mongoose from 'mongoose';
 import { sendSuccess, sendError } from '../utils/sendResponse.js';
 
 export const getUserStats = async (req, res) => {
-  try {
-    const userId = req.userId;
+    try {
+        const userId = req.userId;
 
-    const user = await User.findById(userId).select('createdAt');
-    if (!user) return sendError(res, 404, 'User not found');
+        const user = await User.findById(userId).select('createdAt');
+        if (!user) return sendError(res, 404, 'User not found');
 
-    const postsCount = await Post.countDocuments({ user: userId });
+        const postsCount = await Post.countDocuments({ user: userId });
 
-    const upvotesResult = await Post.aggregate([
-      { $match: { user: new mongoose.Types.ObjectId(userId) } },
-      { $group: { _id: null, totalUpvotes: { $sum: '$upVotes' } } },
-    ]);
-    const totalUpvotes = upvotesResult[0]?.totalUpvotes || 0;
+        const upvotesResult = await Post.aggregate([
+            { $match: { user: new mongoose.Types.ObjectId(userId) } },
+            { $group: { _id: null, totalUpvotes: { $sum: '$upVotes' } } },
+        ]);
+        const totalUpvotes = upvotesResult[0]?.totalUpvotes || 0;
 
-    const totalComments = await Comment.countDocuments({ user: userId });
+        const totalComments = await Comment.countDocuments({ user: userId });
 
-    const karma = totalUpvotes + totalComments * 2;
+        const karma = totalUpvotes + totalComments * 2;
 
-    const recentPosts = await Post.find({ user: userId })
-      .sort({ createdAt: -1 })
-      .limit(2)
-      .select('title createdAt');
+        const recentPosts = await Post.find({ user: userId })
+            .sort({ createdAt: -1 })
+            .limit(2)
+            .select('title createdAt');
 
-    const recentComments = await Comment.find({ user: userId })
-      .sort({ createdAt: -1 })
-      .limit(2)
-      .populate('post', 'title');
+        const recentComments = await Comment.find({ user: userId })
+            .sort({ createdAt: -1 })
+            .limit(2)
+            .populate('post', 'title');
 
-    const recentActivity = [
-      ...recentPosts.map(post => ({
-        title: `Posted: ${post.title?.substring(0, 30)}...`,
-        time: getTimeAgo(post.createdAt),
-        type: 'post',
-        createdAt: post.createdAt,
-      })),
-      ...recentComments.map(comment => ({
-        title: `Commented on: ${comment.post?.title?.substring(0, 30)}...`,
-        time: getTimeAgo(comment.createdAt),
-        type: 'comment',
-        createdAt: comment.createdAt,
-      })),
-    ]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 3)
-      .map(({ createdAt, ...rest }) => rest);
+        const recentActivity = [
+            ...recentPosts.map(post => ({
+                title: `Posted: ${post.title?.substring(0, 30)}...`,
+                time: getTimeAgo(post.createdAt),
+                type: 'post',
+                createdAt: post.createdAt,
+            })),
+            ...recentComments.map(comment => ({
+                title: `Commented on: ${comment.post?.title?.substring(0, 30)}...`,
+                time: getTimeAgo(comment.createdAt),
+                type: 'comment',
+                createdAt: comment.createdAt,
+            })),
+        ]
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+            .slice(0, 3)
+            .map(({ createdAt, ...rest }) => rest);
 
-    const stats = {
-      posts: postsCount,
-      upvotes: totalUpvotes,
-      comments: totalComments,
-      karma,
-      joinDate: formatJoinDate(user.createdAt),
-      recentActivity,
-    };
+        const stats = {
+            posts: postsCount,
+            upvotes: totalUpvotes,
+            comments: totalComments,
+            karma,
+            joinDate: formatJoinDate(user.createdAt),
+            recentActivity,
+        };
 
-    return sendSuccess(res, 200, 'User stats fetched successfully', { stats });
-  } catch (error) {
-    console.error('Error fetching user stats:', error);
-    return sendError(res, 500, 'Failed to fetch user stats', { error: error.message });
-  }
+        return sendSuccess(res, 200, 'User stats fetched successfully', { stats });
+    } catch (error) {
+        console.error('Error fetching user stats:', error);
+        return sendError(res, 500, 'Failed to fetch user stats', { error: error.message });
+    }
 };
 
 const getTimeAgo = date => {
-  const now = new Date();
-  const diffTime = Math.abs(now - new Date(date));
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const now = new Date();
+    const diffTime = Math.abs(now - new Date(date));
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-  if (diffDays === 1) return '1 day ago';
-  if (diffDays < 7) return `${diffDays} days ago`;
-  if (diffDays < 30) return `${Math.ceil(diffDays / 7)} weeks ago`;
-  return `${Math.ceil(diffDays / 30)} months ago`;
+    if (diffDays === 1) return '1 day ago';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30) return `${Math.ceil(diffDays / 7)} weeks ago`;
+    return `${Math.ceil(diffDays / 30)} months ago`;
 };
 
 const formatJoinDate = date => {
-  const joinDate = new Date(date);
-  const month = joinDate.toLocaleString('default', { month: 'short' });
-  const year = joinDate.getFullYear();
-  return `${month} ${year}`;
+    const joinDate = new Date(date);
+    const month = joinDate.toLocaleString('default', { month: 'short' });
+    const year = joinDate.getFullYear();
+    return `${month} ${year}`;
 };
