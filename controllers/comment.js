@@ -84,3 +84,26 @@ export const voteComment = async (req, res) => {
         return sendError(res, 500, 'Failed to vote on comment', { error: error.message });
     }
 };
+
+export const editComment = async (req, res) => {
+    try {
+        const { text } = req.body;
+        if (!text || !text.trim()) return sendError(res, 400, 'Content is required');
+
+        const comment = await Comment.findById(req.params.commentId);
+        if (!comment) return sendError(res, 404, 'Comment not found');
+
+        if (comment.user.toString() !== req.userId) {
+            return sendError(res, 403, 'Not authorized to edit this comment');
+        }
+
+        comment.text = text.trim();
+        await comment.save();
+
+        const populatedComment = await Comment.findById(comment._id).populate('user', 'userName');
+
+        return sendSuccess(res, 200, 'Comment updated successfully', { comment: populatedComment });
+    } catch (error) {
+        return sendError(res, 500, 'Failed to update comment', { error: error.message });
+    }
+};
