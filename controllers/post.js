@@ -71,9 +71,37 @@ export const getPost = async (req, res) => {
             .populate('tags', 'name');
         if (!post) return sendError(res, 404, 'Post not found');
 
-        const comments = await Comment.find({ post: req.params.id })
+        const allComments = await Comment.find({ post: req.params.id })
             .populate('user', 'userName')
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: 1 }); // Sort ascending for tree building
+
+        // Build comment tree
+        const buildCommentTree = (comments) => {
+            const commentMap = {};
+            const roots = [];
+
+            comments.forEach((c) => {
+                commentMap[c._id.toString()] = { ...c.toObject(), replies: [] };
+            });
+
+            // Build tree structure
+            comments.forEach((c) => {
+                const comment = commentMap[c._id.toString()];
+                if (c.parentId) {
+                    const parent = commentMap[c.parentId.toString()];
+                    parent.replies.push(comment);
+                } else {
+                    roots.push(comment);
+                }
+            });
+
+            // Sort roots descending (newest first)
+            roots.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            return roots;
+        };
+
+        const comments = buildCommentTree(allComments);
 
         return sendSuccess(res, 200, 'Post fetched successfully', { post, comments });
     } catch (error) {

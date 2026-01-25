@@ -10,13 +10,22 @@ export const addComment = async (req, res) => {
             return sendError(res, 403, 'Commenting is disabled for this post');
         }
 
-        const { text } = req.body;
+        const { text, parentId } = req.body;
         if (!text) return sendError(res, 400, 'Content is required');
+
+        if (parentId) {
+            const parentComment = await Comment.findById(parentId);
+            if (!parentComment) return sendError(res, 404, 'Parent comment not found');
+            if (parentComment.post.toString() !== req.params.id) {
+                return sendError(res, 400, 'Parent comment does not belong to this post');
+            }
+        }
 
         const comment = new Comment({
             text,
             user: req.userId,
             post: req.params.id,
+            parentId: parentId || null,
         });
 
         await comment.save();
@@ -32,8 +41,15 @@ export const deleteComment = async (req, res) => {
     try {
         const comment = await Comment.findById(req.params.commentId);
         if (!comment) return sendError(res, 404, 'Comment not found');
-
-        await comment.deleteOne();
+        const deleteReplies = async (commentId) => {
+            const subComments = await Comment.find({ parentId: commentId }, { _id: 1 });
+            for (const subComment of subComments) {
+                await deleteReplies(subComment._id);
+                await Comment.deleteOne({ _id: subComment._id });
+            }
+        };
+        await deleteReplies(comment._id);
+        await Comment.deleteOne({ _id: comment._id });
         return sendSuccess(res, 200, 'Comment deleted successfully');
     } catch (error) {
         return sendError(res, 500, 'Failed to delete comment', { error: error.message });
