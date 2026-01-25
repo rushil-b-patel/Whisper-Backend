@@ -57,6 +57,10 @@ export const signup = async (req, res) => {
             return sendError(res, 400, 'Please fill in all fields');
         }
 
+        if (!email.endsWith('@charusat.edu.in')) {
+            return sendError(res, 403, 'Only university emails are allowed.');
+        }
+
         if (await User.findOne({ userName })) {
             return sendError(res, 409, 'Username already exists');
         }
@@ -215,6 +219,10 @@ export const googleLogin = async (req, res) => {
     const { googleToken } = req.body;
     try {
         const userData = await verifyGoogleToken(googleToken);
+        if (!userData.email.endsWith('@charusat.edu.in')) {
+            return sendError(res, 403, 'Only university emails are allowed.');
+        }
+
         let user = await User.findOne({ emailHash: computeEmailHash(userData.email) });
 
         if (!user) return sendError(res, 400, 'User not found. Please sign up');
@@ -232,15 +240,20 @@ export const googleSignup = async (req, res) => {
     const { googleToken } = req.body;
     try {
         const userData = await verifyGoogleToken(googleToken);
-        let user = await User.findOne({ email: userData.email });
+        if (!userData.email.endsWith('@charusat.edu.in')) {
+            return sendError(res, 403, 'Only university emails are allowed.');
+        }
+
+        const emailHash = computeEmailHash(userData.email);
+        let user = await User.findOne({ emailHash });
 
         if (user) return sendError(res, 400, 'User already exists. Please log in.');
 
-        const emailHash = computeEmailHash(userData.email);
         const verificationToken = Math.floor(100000 + Math.random() * 900000).toString();
+        const randomSuffix = crypto.randomBytes(4).toString('hex');
 
         user = new User({
-            userName: userData.name,
+            userName: `charusatian_${randomSuffix}`,
             emailHash,
             googleId: userData.sub,
             verificationToken,
