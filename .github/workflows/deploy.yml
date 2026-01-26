@@ -1,0 +1,49 @@
+name: Deploy to EC2
+
+on:
+    push:
+        branches:
+            - master
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: '20'
+
+            - name: Build and push Docker image
+              run: |
+                docker build -t whisper-backend .
+                docker tag whisper-backend:latest ${{ secrets.DOCKER_REPO_URL }}/whisper-backend:latest
+                docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
+                docker push ${{ secrets.DOCKER_REPO_URL }}/whisper-backend:latest
+
+            - name: SSH into EC2 instance and deploy
+              uses: appleboy/ssh-action@master
+              with:
+                host: ${{ secrets.EC2_HOST }}
+                username: ${{ secrets.EC2_USERNAME }}
+                key: ${{ secrets.MY_EC2_SSH_KEY }}
+                script: |
+                  sudo docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
+                  sudo docker pull ${{ secrets.DOCKER_REPO_URL }}/whisper-backend:latest
+                  sudo docker stop whisper-backend || true
+                  sudo docker rm whisper-backend || true
+                  sudo docker run -d --name whisper-backend -p 8080:8080 \
+                    -e PORT=8080 \
+                    -e MONGO_URI="${{ secrets.MONGO_URI }}" \
+                    -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
+                    -e GMAIL_USER="${{ secrets.GMAIL_USER }}" \
+                    -e GMAIL_PASS="${{ secrets.GMAIL_PASS }}" \
+                    -e CLIENT_URI="${{ secrets.CLIENT_URI }}" \
+                    -e NODE_ENV="production" \
+                    -e GOOGLE_CLIENT_ID="${{ secrets.GOOGLE_CLIENT_ID }}" \
+                    -e SECRET_KEY="${{ secrets.SECRET_KEY }}" \
+                    ${{ secrets.DOCKER_REPO_URL }}/whisper-backend:latest

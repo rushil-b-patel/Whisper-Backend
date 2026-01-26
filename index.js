@@ -9,11 +9,11 @@ import statsRoutes from './routes/stats.js';
 import departmentRoutes from './routes/department.js';
 import usersRoutes from './routes/users.js';
 import tagsRoutes from './routes/tags.js';
-import { PORT, CLIENT_URI, CLIENT_URI_MOBILE } from './utils/envVariables.js';
+import { PORT, CLIENT_URI } from './utils/envVariables.js';
 
 const app = express();
 
-app.use(cors({ origin: [CLIENT_URI, CLIENT_URI_MOBILE], credentials: true }));
+app.use(cors({ origin: [CLIENT_URI], credentials: true }));
 
 app.use(express.json());
 app.use(cookieParser());
