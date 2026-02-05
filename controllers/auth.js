@@ -9,7 +9,7 @@ import { computeEmailHash, generateTokenAndSetCookie } from '../utils/generateTo
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { verifyGoogleToken } from '../utils/googleAuth.js';
-import { CLIENT_URI } from '../utils/envVariables.js';
+import { CLIENT_URI, NODE_ENV } from '../utils/envVariables.js';
 import { sendSuccess, sendError } from '../utils/sendResponse.js';
 
 export const login = async (req, res) => {
@@ -128,7 +128,11 @@ export const verifyEmail = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-    res.clearCookie('token');
+    res.clearCookie('token', {
+        httpOnly: true,
+        secure: NODE_ENV === 'production',
+        sameSite: NODE_ENV === 'production' ? 'none' : 'lax',
+    });
     return sendSuccess(res, 200, 'Logged out successfully');
 };
 

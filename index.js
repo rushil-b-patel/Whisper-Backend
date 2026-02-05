@@ -13,7 +13,14 @@ import { PORT, CLIENT_URI } from './utils/envVariables.js';
 
 const app = express();
 
-app.use(cors({ origin: [CLIENT_URI], credentials: true }));
+app.use(
+    cors({
+        origin: CLIENT_URI,
+        credentials: true,
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+    })
+);
 
 app.use(express.json());
 app.use(cookieParser());
